@@ -1,0 +1,327 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Theme tokens. Every color a themed component uses comes from one of these
+ * custom properties — never a hardcoded hex or Tailwind color in a
+ * component. That's what makes switching `data-theme` on <html> repaint the
+ * entire app shell in one shot: page background, surfaces, cards, borders,
+ * text, and accents together, on both the CRM board and the Finance page
+ * (they read the same tokens, so they can never fall out of sync).
+ *
+ * Each palette is a composed scheme (a tinted background, a lifted surface
+ * tone, a distinct card tone, and a two-stop accent gradient pair) rather
+ * than a single flat hue swapped in — that's what keeps every theme reading
+ * as deliberate instead of a color-picker default.
+ */
+:root {
+  --bg: #0a0e1a;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59, 130, 246, 0.12), transparent);
+  --surface: #101728;
+  --card: #161f36;
+  --card-hover: #1b264224;
+  --border: rgba(148, 163, 209, 0.14);
+  --border-strong: rgba(148, 163, 209, 0.26);
+  --text-primary: #eef2fb;
+  --text-secondary: rgba(238, 242, 251, 0.58);
+  --accent: #4f8cf7;
+  --accent-2: #7c5cff;
+  --accent-contrast: #ffffff;
+  --accent-hover: #3b76e8;
+  --accent-soft: rgba(79, 140, 247, 0.14);
+  --nav-bg: #070a13;
+  --shadow-color: rgba(4, 8, 20, 0.55);
+}
+
+html[data-theme='blue'] {
+  --bg: #0a0e1a;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59, 130, 246, 0.12), transparent);
+  --surface: #101728;
+  --card: #161f36;
+  --border: rgba(148, 163, 209, 0.14);
+  --border-strong: rgba(148, 163, 209, 0.26);
+  --text-primary: #eef2fb;
+  --text-secondary: rgba(238, 242, 251, 0.58);
+  --accent: #4f8cf7;
+  --accent-2: #7c5cff;
+  --accent-contrast: #ffffff;
+  --accent-hover: #3b76e8;
+  --accent-soft: rgba(79, 140, 247, 0.14);
+  --nav-bg: #070a13;
+  --shadow-color: rgba(4, 8, 20, 0.55);
+}
+
+html[data-theme='red'] {
+  --bg: #170a0d;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(224, 62, 78, 0.14), transparent);
+  --surface: #211014;
+  --card: #2c151a;
+  --border: rgba(240, 180, 180, 0.12);
+  --border-strong: rgba(240, 180, 180, 0.24);
+  --text-primary: #f9ecec;
+  --text-secondary: rgba(249, 236, 236, 0.58);
+  --accent: #e0475c;
+  --accent-2: #ff8a5c;
+  --accent-contrast: #ffffff;
+  --accent-hover: #c8324a;
+  --accent-soft: rgba(224, 71, 92, 0.15);
+  --nav-bg: #120709;
+  --shadow-color: rgba(20, 4, 6, 0.55);
+}
+
+html[data-theme='green'] {
+  --bg: #07140f;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(45, 200, 135, 0.13), transparent);
+  --surface: #0e1e17;
+  --card: #13291e;
+  --border: rgba(170, 232, 200, 0.12);
+  --border-strong: rgba(170, 232, 200, 0.24);
+  --text-primary: #e9f6ee;
+  --text-secondary: rgba(233, 246, 238, 0.58);
+  --accent: #2ec88b;
+  --accent-2: #8ee06a;
+  --accent-contrast: #05170f;
+  --accent-hover: #22ac74;
+  --accent-soft: rgba(46, 200, 139, 0.15);
+  --nav-bg: #050f0b;
+  --shadow-color: rgba(3, 16, 11, 0.55);
+}
+
+html[data-theme='batman'] {
+  --bg: #000000;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 215, 0, 0.07), transparent);
+  --surface: #0b0b0d;
+  --card: #141416;
+  --border: rgba(255, 215, 0, 0.18);
+  --border-strong: rgba(255, 215, 0, 0.32);
+  --text-primary: #f4eed9;
+  --text-secondary: rgba(244, 238, 217, 0.55);
+  --accent: #ffd700;
+  --accent-2: #ffb347;
+  --accent-contrast: #16130a;
+  --accent-hover: #e6c200;
+  --accent-soft: rgba(255, 215, 0, 0.12);
+  --nav-bg: #000000;
+  --shadow-color: rgba(0, 0, 0, 0.7);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text-primary);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+  body {
+    @apply antialiased font-sans;
+    background: var(--bg-glow), var(--bg);
+    background-attachment: fixed;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  /* A visible, full-width horizontal scrollbar that always reads as part of
+     the page chrome rather than a bare OS default — used by the board's
+     column row so it sits, deliberately, at the very bottom of the page. */
+  .board-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .board-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+  .board-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .board-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+  .board-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    box-shadow: 0 1px 2px var(--shadow-color), 0 12px 32px -16px var(--shadow-color);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium
+      transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+      active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-contrast);
+    box-shadow: 0 4px 14px -4px var(--accent-soft);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 6px 18px -4px var(--accent-soft);
+  }
+  .btn-secondary {
+    @apply btn;
+    background: var(--card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--border-strong);
+    background: var(--card-hover);
+  }
+  .btn-ghost {
+    @apply btn bg-transparent;
+    color: var(--text-primary);
+  }
+  .btn-ghost:hover {
+    background: var(--card);
+  }
+  .btn-outline {
+    @apply btn;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[13px] font-medium;
+    color: var(--text-primary);
+    opacity: 0.85;
+  }
+  .field-input {
+    @apply w-full rounded-lg px-3.5 py-2.5 text-[13px] transition-colors focus:outline-none focus:ring-1;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+  }
+  .field-hint {
+    @apply mt-1 text-xs;
+    color: var(--text-secondary);
+  }
+  .field-error {
+    @apply mt-1 text-xs font-medium text-red-400;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium;
+  }
+
+  /* Card hover lift — used on stage-column cards. Subtle, not a bounce. */
+  .card-lift {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 24px -12px var(--shadow-color);
+  }
+
+  /* The Finance gross-profit figure's 3D text treatment: a gradient-filled
+     face (background-clip: text) sitting on a stack of solid, progressively
+     darker offset copies — the classic layered-shadow trick for giving flat
+     text extruded depth — topped with a soft ambient drop-shadow so it
+     lifts off the screen instead of looking pasted on. */
+  .gross-profit-3d {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow:
+      1px 1px 0 color-mix(in srgb, var(--accent) 65%, black 20%),
+      2px 2px 0 color-mix(in srgb, var(--accent) 55%, black 30%),
+      3px 3px 0 color-mix(in srgb, var(--accent) 45%, black 40%),
+      4px 4px 6px rgba(0, 0, 0, 0.35),
+      0 0 40px var(--accent-soft);
+  }
+}
+
+@layer utilities {
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-fade-in {
+    animation: fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes quote-fade {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-quote-fade {
+    animation: quote-fade 500ms ease both;
+  }
+
+  @keyframes glow-pulse {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .animate-glow-pulse {
+    animation: glow-pulse 2.4s ease-in-out infinite;
+  }
+
+  /* Popover open/close — a small scale+fade from the trigger, used by the
+     color-theme picker. */
+  @keyframes popover-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  .animate-popover-in {
+    animation: popover-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: bottom left;
+  }
+
+  /* A gentle vertical float for the Finance gross-profit figure — subtle,
+     not a bounce. Independent of the screen's own ambient glow pulse. */
+  @keyframes figure-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  .animate-figure-float {
+    animation: figure-float 4.5s ease-in-out infinite;
+  }
+}

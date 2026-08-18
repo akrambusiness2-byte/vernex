@@ -1,0 +1,144 @@
+// Vernex CRM Board — database schema
+//
+// This is an admin-only internal tool: there is no client role and no
+// client login. `User` rows are exclusively Vernex team members.
+//
+// Clients and batches are both created only by explicit admin action —
+// there is no code path that forms a batch automatically. A `Client` can
+// exist on the board on its own (unassigned, sitting directly in a stage
+// column via its own `stage` field) or as a member of a `Batch` (in which
+// case the batch's `stage` is what's shown; the whole batch moves as one
+// unit). Each `Batch` carries a sequential display `label` ("Batch 24")
+// assigned from a DB sequence at creation, and a `featureType` (MSN
+// Features by default, or a free-form "Other" value). Each `Client` carries
+// its own attachments (a link, an image, a draft document) and a single
+// mutually-exclusive `slot` ("#1" / "#2" / none).
+//
+// `FinanceEntry` is unrelated to the pipeline mechanically, but shares the
+// same `publication` field name/spirit so the CRM board and the Finance
+// page read as one consistent system.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Ordered pipeline stages. Order here is cosmetic (the UI defines column
+// order explicitly in src/lib/stages.ts) but mirrors it for readability.
+enum Stage {
+  QUESTIONNAIRE_RECEIVED
+  QUESTIONNAIRE_NOT_RECEIVED
+  DRAFTING_IN_PROCESS
+  DRAFT_READY
+  SENT_TO_CLIENTS
+  CHANGES_REQUIRED
+  READY_FOR_PUBLISHING
+  PUBLISHED
+}
+
+// A client's "#1 Slot" / "#2 Slot" highlight — mutually exclusive by
+// construction (a client can't be both at once, since this is a single
+// field, not two independent booleans). NONE means neither is set.
+enum Slot {
+  NONE
+  SLOT1
+  SLOT2
+}
+
+model Batch {
+  id        String   @id @default(cuid())
+  stage     Stage    @default(QUESTIONNAIRE_NOT_RECEIVED)
+  // Sort order among batches within the same stage column (lower = higher on the board).
+  position  Int      @default(0)
+  // Display label ("Batch 24"), assigned once at creation from the
+  // Postgres sequence "Batch_label_seq" — see the migration that added it.
+  label     String
+  // "MSN Features" (default) or a free-form value the admin types when
+  // choosing "Other Features" — stored as plain text either way.
+  featureType String @default("MSN Features")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Deleting a batch does NOT delete its clients — they become unassigned
+  // (batchId set to null) and land back in the stage the batch was last in.
+  // See POST /api/admin/batches/[id] DELETE, which sets each client's
+  // `stage` to the batch's stage before the delete fires this.
+  clients Client[]
+
+  @@index([stage])
+}
+
+model Client {
+  id      String @id @default(cuid())
+  // Nullable: a client can exist unassigned (added directly into a stage
+  // column via "+ Add Client") before ever being placed in a batch.
+  batch   Batch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  batchId String?
+  // Only meaningful while `batchId` is null — an assigned client's
+  // displayed stage is always its batch's stage, not this field. Kept in
+  // sync when a client is unassigned so it reappears in the right column.
+  stage   Stage  @default(QUESTIONNAIRE_NOT_RECEIVED)
+  // Sort order within the same batch, or within the same stage column when unassigned.
+  position Int   @default(0)
+
+  name        String
+  publication String? // shown on both the CRM board and the Finance page
+
+  // "#1 Slot" / "#2 Slot" highlight — see the Slot enum above for why this
+  // is a single field rather than two booleans (mutual exclusivity is
+  // enforced by the type itself, not application logic that could drift).
+  slot Slot @default(NONE)
+
+  // Attachments. One of each per client (re-attaching replaces the previous
+  // one). Image/document files live in Vercel Blob; these columns store the
+  // blob URL used to fetch them server-side (see lib/storage.ts) plus the
+  // original filename for display. `documentKey`/`documentName` doubles as
+  // the client's draft attachment, surfaced as a glance-able badge on the
+  // board without needing to open the client card.
+  linkUrl      String?
+  imageKey     String?
+  imageName    String?
+  documentKey  String?
+  documentName String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([batchId])
+  @@index([stage])
+}
+
+// Standalone revenue/cost ledger for the Finance page. Gross profit is
+// derived (totalPayment - totalCost) at read time rather than stored, so
+// it can never drift out of sync with its inputs.
+model FinanceEntry {
+  id          String   @id @default(cuid())
+  clientName  String
+  publication String
+  totalPayment Float
+  totalCost   Float
+  // Which month this revenue belongs to, for the Finance dashboard's
+  // monthly aggregation (bar chart, month selector, "best month" stat) —
+  // deliberately separate from `createdAt`, since an admin backfilling or
+  // correcting an entry shouldn't be forced to have it land in whichever
+  // month they happened to type it in. Always stored as the 1st of the
+  // month (see the "YYYY-MM" -> Date conversion in the finance API routes).
+  entryDate   DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([entryDate])
+}
